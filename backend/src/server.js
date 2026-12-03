@@ -3,6 +3,7 @@ import cors from 'cors';
 import express from 'express';
 import { pool } from './db.js';
 import authRoutes from './routes/auth.js';
+import dailyRecordRoutes from './routes/daily-records.js';
 
 if (!process.env.DATABASE_URL || !process.env.JWT_SECRET) {
   throw new Error('Define DATABASE_URL e JWT_SECRET no ficheiro .env.');
@@ -31,6 +32,7 @@ app.get('/api/health', async (_request, response, next) => {
   }
 });
 app.use('/api/auth', authRoutes);
+app.use('/api/daily-records', dailyRecordRoutes);
 
 app.use((error, _request, response, _next) => {
   console.error(error);

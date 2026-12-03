@@ -21,6 +21,8 @@ import {
   Wallet,
   X,
 } from 'lucide-react';
+import DailyRegister from './DailyRegister.jsx';
+import { requestApi } from '../lib/api.js';
 
 const navigation = [
   { label: 'Visão geral', icon: LayoutDashboard },
@@ -37,8 +39,6 @@ const transactions = [
 ];
 
 const bars = [32, 45, 39, 62, 51, 72, 58, 83, 68, 91, 73, 100];
-const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:4000';
-
 function readSession() {
   try {
     return JSON.parse(localStorage.getItem('forma-session'));
@@ -58,13 +58,10 @@ function Login({ onLogin }) {
     setError('');
     setLoading(true);
     try {
-      const response = await fetch(`${apiUrl}/api/auth/login`, {
+      const data = await requestApi('/api/auth/login', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
+        body: { email, password },
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Não foi possível iniciar sessão.');
       onLogin(data);
     } catch (requestError) {
       setError(requestError.message === 'Failed to fetch'
@@ -83,14 +80,14 @@ function Login({ onLogin }) {
         </a>
         <p className="eyebrow">ÁREA DE ACESSO</p>
         <h1>Bem-vindo de volta</h1>
-        <p className="login-copy">Inicie sessão com as credenciais fornecidas pelo administrador.</p>
+        <p className="login-copy">Inicie sessão com as credenciais fornecidas pela gestão da empresa.</p>
         <form className="login-form" onSubmit={submit}>
           <label>Email<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
           <label>Palavra-passe<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
           {error && <p className="form-error" role="alert">{error}</p>}
           <button className="primary-button login-submit" type="submit" disabled={loading}>{loading ? 'A validar...' : 'Iniciar sessão'}</button>
         </form>
-        <p className="login-footnote">O acesso é criado previamente pelo administrador.</p>
+        <p className="login-footnote">O acesso é criado previamente pela gestão da empresa.</p>
       </section>
       <aside className="login-aside"><span>FORMA / GESTÃO</span><p>O seu negócio,<br />com outra clareza.</p><div className="aside-rule" /><small>Uma visão simples do que faz a empresa avançar.</small></aside>
     </main>
@@ -119,6 +116,8 @@ export default function Dashboard() {
   const [session, setSession] = useState(readSession);
   const [active, setActive] = useState('Visão geral');
   const [menuOpen, setMenuOpen] = useState(false);
+  const [dailyExpanded, setDailyExpanded] = useState(() => readSession()?.user?.role === 'employee');
+  const [dailySection, setDailySection] = useState('global');
   const [period, setPeriod] = useState('Últimos 12 meses');
   const [teamName, setTeamName] = useState('');
   const [teamEmail, setTeamEmail] = useState('');
@@ -132,11 +131,17 @@ export default function Dashboard() {
     const nextSession = { user: data.user, token: data.token };
     localStorage.setItem('forma-session', JSON.stringify(nextSession));
     setSession(nextSession);
+    setActive(data.user.role === 'employee' ? 'Registo diário' : 'Visão geral');
+    setDailyExpanded(data.user.role === 'employee');
+    setDailySection('global');
+    setTeamRole('employee');
   }
 
   function handleLogout() {
     localStorage.removeItem('forma-session');
     setSession(null);
+    setActive('Visão geral');
+    setDailyExpanded(false);
   }
 
   async function createTeamMember(event) {
@@ -145,13 +150,11 @@ export default function Dashboard() {
     setTeamError('');
     setCreatingUser(true);
     try {
-      const response = await fetch(`${apiUrl}/api/auth/users`, {
+      const data = await requestApi('/api/auth/users', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session.token}` },
-        body: JSON.stringify({ name: teamName, email: teamEmail, password: teamPassword, role: teamRole }),
+        token: session.token,
+        body: { name: teamName, email: teamEmail, password: teamPassword, role: teamRole },
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Não foi possível criar o utilizador.');
       setTeamMessage(`A conta de ${data.user.name} foi criada.`);
       setTeamName('');
       setTeamEmail('');
@@ -168,7 +171,10 @@ export default function Dashboard() {
   if (!session?.token || !session?.user) return <Login onLogin={handleLogin} />;
 
   const user = session.user;
-  const teamNavigation = user.role === 'admin' ? [...navigation, { label: 'Equipa', icon: UserPlus }] : navigation;
+  const isEmployee = user.role === 'employee';
+  const canManageTeam = ['admin', 'manager'].includes(user.role);
+  const activePage = isEmployee ? 'Registo diário' : active;
+  const teamNavigation = canManageTeam ? [...navigation, { label: 'Equipa', icon: UserPlus }] : navigation;
 
   return (
     <div className="app-shell">
@@ -184,15 +190,45 @@ export default function Dashboard() {
         </div>
         <div className="nav-caption">MENU PRINCIPAL</div>
         <nav className="main-nav" aria-label="Navegação principal">
-          {teamNavigation.map(({ label, icon: Icon, badge }) => (
-            <button key={label} className={`nav-item ${active === label ? 'nav-active' : ''}`} onClick={() => { setActive(label); setMenuOpen(false); }}>
+          {!isEmployee && teamNavigation.map(({ label, icon: Icon, badge }) => (
+            <button key={label} className={`nav-item ${activePage === label ? 'nav-active' : ''}`} onClick={() => { setActive(label); setDailyExpanded(false); setMenuOpen(false); }}>
               <Icon size={18} strokeWidth={1.8} /><span>{label}</span>{badge && <span className="nav-badge">{badge}</span>}
             </button>
           ))}
+          <button
+            className={`nav-item ${activePage === 'Registo diário' ? 'nav-active' : ''}`}
+            aria-expanded={dailyExpanded}
+            onClick={() => {
+              setActive('Registo diário');
+              setDailyExpanded(!dailyExpanded);
+              setMenuOpen(false);
+            }}
+          >
+            <CalendarDays size={18} strokeWidth={1.8} /><span>Registo diário</span><ChevronDown className="daily-nav-chevron" size={14} />
+          </button>
+          {dailyExpanded && (
+            <div className="daily-subnav">
+              {[['global', 'Global'], ['stocks', 'Stocks'], ['expenses', 'Despesas']].map(([section, label]) => (
+                <button
+                  key={section}
+                  className={`daily-subnav-item ${activePage === 'Registo diário' && dailySection === section ? 'daily-subnav-active' : ''}`}
+                  onClick={() => {
+                    setActive('Registo diário');
+                    setDailySection(section);
+                    setMenuOpen(false);
+                  }}
+                >{label}</button>
+              ))}
+            </div>
+          )}
         </nav>
         <div className="sidebar-bottom">
-          <button className="nav-item"><Settings2 size={18} strokeWidth={1.8} /><span>Definições</span></button>
-          <button className="nav-item"><CircleHelp size={18} strokeWidth={1.8} /><span>Ajuda e suporte</span></button>
+          {!isEmployee && (
+            <>
+              <button className="nav-item"><Settings2 size={18} strokeWidth={1.8} /><span>Definições</span></button>
+              <button className="nav-item"><CircleHelp size={18} strokeWidth={1.8} /><span>Ajuda e suporte</span></button>
+            </>
+          )}
           <div className="profile-row">
             <div className="profile-avatar">{user.name.split(/\s+/).map((part) => part[0]).slice(0, 2).join('').toUpperCase()}</div>
             <div className="workspace-copy"><strong>{user.name}</strong><span>{user.role === 'admin' ? 'Administradora' : user.role === 'manager' ? 'Gestor' : 'Funcionário'}</span></div>
@@ -208,28 +244,32 @@ export default function Dashboard() {
           <button className="icon-button mobile-menu" aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'} onClick={() => setMenuOpen(!menuOpen)}>
             {menuOpen ? <X size={19} /> : <Menu size={19} />}
           </button>
-          <div className="breadcrumb">Atelier Norte <span>/</span> <strong>{active}</strong></div>
-          <div className="topbar-actions">
-            <label className="search-field"><Search size={16} /><input aria-label="Pesquisar" placeholder="Pesquisar..." /><kbd>⌘ K</kbd></label>
-            <button className="icon-button notification-button" aria-label="Notificações"><Bell size={18} /><i /></button>
-            <div className="topbar-divider" />
-            <button className="date-button"><CalendarDays size={16} /><span>15 out, 2026</span><ChevronDown size={14} /></button>
-          </div>
+          <div className="breadcrumb">Atelier Norte <span>/</span> <strong>{activePage}</strong></div>
+          {!isEmployee && (
+            <div className="topbar-actions">
+              <label className="search-field"><Search size={16} /><input aria-label="Pesquisar" placeholder="Pesquisar..." /><kbd>⌘ K</kbd></label>
+              <button className="icon-button notification-button" aria-label="Notificações"><Bell size={18} /><i /></button>
+              <div className="topbar-divider" />
+              <button className="date-button"><CalendarDays size={16} /><span>15 out, 2026</span><ChevronDown size={14} /></button>
+            </div>
+          )}
         </header>
 
         <div className="dashboard-content">
-          {active === 'Equipa' && user.role === 'admin' ? (
+          {activePage === 'Registo diário' ? (
+            <DailyRegister token={session.token} user={user} section={dailySection} />
+          ) : activePage === 'Equipa' && canManageTeam ? (
             <section className="team-page">
               <div className="welcome-row">
-                <div><p className="eyebrow">GESTÃO DE ACESSOS</p><h1>Equipa</h1><p className="welcome-subtitle">Crie contas para gestores e funcionários.</p></div>
+                <div><p className="eyebrow">GESTÃO DE ACESSOS</p><h1>Equipa</h1><p className="welcome-subtitle">{user.role === 'admin' ? 'Crie contas para gestores e funcionários.' : 'Crie contas para funcionários.'}</p></div>
               </div>
               <form className="surface team-form" onSubmit={createTeamMember}>
-                <div className="panel-heading"><div><h2>Novo utilizador</h2><p>As credenciais são definidas pelo administrador.</p></div></div>
+                <div className="panel-heading"><div><h2>Novo utilizador</h2><p>Defina as credenciais iniciais da conta.</p></div></div>
                 <div className="team-fields">
                   <label>Nome completo<input value={teamName} onChange={(event) => setTeamName(event.target.value)} minLength="2" maxLength="120" required /></label>
                   <label>Email<input type="email" value={teamEmail} onChange={(event) => setTeamEmail(event.target.value)} required /></label>
                   <label>Palavra-passe inicial<input type="password" value={teamPassword} onChange={(event) => setTeamPassword(event.target.value)} minLength="10" maxLength="72" required /></label>
-                  <label>Perfil<select value={teamRole} onChange={(event) => setTeamRole(event.target.value)}><option value="manager">Gestor</option><option value="employee">Funcionário</option></select></label>
+                  <label>Perfil<select value={teamRole} onChange={(event) => setTeamRole(event.target.value)}>{user.role === 'admin' && <option value="manager">Gestor</option>}<option value="employee">Funcionário</option></select></label>
                 </div>
                 {teamError && <p className="form-error" role="alert">{teamError}</p>}
                 {teamMessage && <p className="form-success" role="status">{teamMessage}</p>}

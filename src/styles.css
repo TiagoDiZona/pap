@@ -37,6 +37,12 @@ button { color: inherit; }
 .nav-item:hover { color: #333b34; background: #f7f8f5; }
 .nav-active { color: #41604e; background: #edf2ec; font-weight: 700; }
 .nav-badge { display: grid; width: 19px; height: 19px; place-items: center; margin-left: auto; border-radius: 5px; color: #a9573f; background: #fbece6; font-size: 10px; }
+.daily-nav-chevron { margin-left: auto; transition: transform .18s; }
+.nav-item[aria-expanded="true"] .daily-nav-chevron { transform: rotate(180deg); }
+.daily-subnav { display: grid; gap: 3px; padding: 3px 0 7px 29px; margin-left: 19px; border-left: 1px solid #e7ebe5; }
+.daily-subnav-item { padding: 8px 10px; border: 0; border-radius: 5px; color: #7d837a; background: transparent; text-align: left; font-size: 11px; cursor: pointer; }
+.daily-subnav-item:hover, .daily-subnav-active { color: #41604e; background: #f1f5f0; }
+.daily-subnav-active { font-weight: 700; }
 .sidebar-bottom { display: grid; gap: 2px; margin-top: auto; }
 .profile-row { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 15px 4px 0; border-top: 1px solid var(--line); }
 .profile-avatar { color: #355a50; background: #dce9e2; font-size: 11px; }
@@ -165,6 +171,50 @@ tbody tr:last-child td { border-bottom: 0; }
 .team-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 20px; }
 .team-form > .primary-button { margin-top: 18px; }
 
+.daily-page { display: grid; gap: 16px; }
+.daily-page > .welcome-row { margin-bottom: 0; }
+.daily-record-form { padding: 23px; }
+.daily-form-heading { align-items: flex-end; margin-bottom: 24px; }
+.daily-date-field, .daily-fields label, .daily-category-form label, .daily-expense-entry-form label { display: grid; gap: 7px; color: #4f554d; font-size: 11px; font-weight: 600; }
+.daily-date-field { width: min(100%, 210px); }
+.daily-date-field input, .daily-fields input, .daily-fields textarea, .daily-category-form input, .daily-expense-entry-form input, .daily-expense-entry-form select {
+  width: 100%;
+  min-width: 0;
+  min-height: 41px;
+  padding: 9px 11px;
+  border: 1px solid #e3e7e0;
+  border-radius: 4px;
+  outline: 0;
+  color: var(--ink);
+  background: #fff;
+  font-size: 12px;
+}
+.daily-fields textarea { min-height: 90px; resize: vertical; }
+.daily-date-field input:focus, .daily-fields input:focus, .daily-fields textarea:focus, .daily-category-form input:focus, .daily-expense-entry-form input:focus, .daily-expense-entry-form select:focus {
+  border-color: #718d78;
+  box-shadow: 0 0 0 3px rgb(86 121 102 / 12%);
+}
+.daily-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; }
+.daily-field-wide { grid-column: 1 / -1; }
+.daily-expenses h2 { margin: 0 0 18px; color: #343832; font: 700 13px Manrope, sans-serif; }
+.daily-category-form { display: grid; max-width: 520px; grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 10px; margin-bottom: 18px; }
+.daily-expense-entry-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(130px, 190px) auto; align-items: end; gap: 11px; }
+.secondary-button { display: inline-flex; min-height: 39px; align-items: center; justify-content: center; gap: 7px; padding: 9px 12px; border: 1px solid #e2e7e0; border-radius: 5px; color: #587361; background: #fff; font-size: 10px; font-weight: 600; cursor: pointer; }
+.secondary-button:hover { background: #f5f8f4; }
+.daily-expense-list { display: grid; gap: 0; margin-top: 15px; border-top: 1px solid #eff0ed; }
+.daily-expense-row { display: grid; grid-template-columns: minmax(0, 1fr) auto 34px; align-items: center; gap: 12px; padding: 10px 3px; border-bottom: 1px solid #eff0ed; color: #555b53; font-size: 11px; }
+.daily-expense-row strong { color: #343832; font-size: 11px; }
+.daily-remove-expense { color: #a75d4a; }
+.daily-empty, .daily-status { margin: 0; color: #92978f; font-size: 11px; }
+.daily-empty { padding: 14px 0; }
+.daily-form-actions { display: flex; justify-content: flex-end; padding-top: 21px; margin-top: 22px; border-top: 1px solid #eff0ed; }
+.daily-message { padding: 10px 12px; border-radius: 5px; background: #fff; }
+.daily-history { padding: 19px 20px 8px; }
+.daily-history .panel-heading { margin-bottom: 13px; }
+.daily-date-link { padding: 0; border: 0; color: #567966; background: transparent; font: inherit; text-decoration: underline; cursor: pointer; }
+.daily-history table { min-width: 800px; }
+.daily-history .negative { color: #c56b55; }
+
 @media (min-width: 1500px) { .dashboard-content { padding-top: 43px; } }
 @media (max-width: 1120px) {
   .sidebar { width: 218px; }
@@ -194,6 +244,18 @@ tbody tr:last-child td { border-bottom: 0; }
   .login-aside { display: none; }
   .team-fields { grid-template-columns: 1fr; gap: 14px; }
   .team-form { padding: 17px 14px; }
+  .daily-page { gap: 12px; }
+  .daily-record-form { padding: 17px 14px; }
+  .daily-form-heading { align-items: flex-start; flex-direction: column; }
+  .daily-date-field { width: 100%; }
+  .daily-fields { grid-template-columns: 1fr; gap: 14px; }
+  .daily-field-wide { grid-column: auto; }
+  .daily-category-form { grid-template-columns: 1fr; }
+  .daily-expense-entry-form { grid-template-columns: 1fr 1fr; }
+  .expense-add-button { grid-column: 1 / -1; }
+  .daily-form-actions { justify-content: stretch; }
+  .daily-form-actions .primary-button { justify-content: center; width: 100%; }
+  .daily-history { padding: 16px 13px 6px; }
   body { min-width: 340px; }
   .topbar { height: 58px; padding: 0 14px; }
   .breadcrumb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

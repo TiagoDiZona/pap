@@ -20,7 +20,7 @@ function publicUser(user) {
   return { id: user.id, name: user.name, email: user.email, role: user.role };
 }
 
-router.post('/users', authenticateToken, authorizeRoles('admin'), asyncHandler(async (request, response) => {
+router.post('/users', authenticateToken, authorizeRoles('admin', 'manager'), asyncHandler(async (request, response) => {
   const { name, email, password, role } = request.body ?? {};
   const normalizedEmail = typeof email === 'string' ? email.trim().toLowerCase() : '';
 
@@ -35,6 +35,9 @@ router.post('/users', authenticateToken, authorizeRoles('admin'), asyncHandler(a
   }
   if (!['manager', 'employee'].includes(role)) {
     return response.status(400).json({ error: 'O perfil deve ser gestor ou funcionário.' });
+  }
+  if (request.user.role === 'manager' && role !== 'employee') {
+    return response.status(403).json({ error: 'Um gestor só pode criar contas de funcionários.' });
   }
 
   const passwordHash = await bcrypt.hash(password, 12);
